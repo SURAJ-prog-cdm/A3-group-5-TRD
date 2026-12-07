@@ -103,21 +103,25 @@ export function evaluateBoardingDecision(
 export function shiftWaitingCohort(
   state: SimulationState,
   stopId: string,
-  fromBusId: string,
+  _fromBusId: string,
   toBusId: string,
   maxShift = 8
 ): { state: SimulationState; shiftedCount: number } {
-  const stopIdx = state.active.stops.findIndex((s) => s.id === stopId);
-  if (stopIdx < 0 || maxShift <= 0) {
+  const stops = state.active.stops;
+  const stopIdx = stops.findIndex((s) => s.id === stopId);
+  const targetBus = state.active.buses.find((b) => b.id === toBusId);
+  if (stopIdx < 0 || !targetBus || maxShift <= 0) {
     return { state, shiftedCount: 0 };
   }
-  const stop = state.active.stops[stopIdx];
-  const shiftedCount = Math.min(maxShift, Math.max(0, stop.waitingPassengers));
+  const stop = stops[stopIdx];
+  const targetCap = targetBus.standardCapacity + 5;
+  const targetRoom = Math.max(0, targetCap - targetBus.passengers);
+  const shiftedCount = Math.min(maxShift, Math.max(0, stop.waitingPassengers), targetRoom);
   if (shiftedCount <= 0) {
     return { state, shiftedCount: 0 };
   }
 
-  const nextStops = state.active.stops.map((s, idx) =>
+  const nextStops = stops.map((s, idx) =>
     idx === stopIdx
       ? {
           ...s,
@@ -128,22 +132,28 @@ export function shiftWaitingCohort(
   );
 
   const nextBuses = state.active.buses.map((b) => {
-    if (b.id === toBusId) {
-      const cap = b.standardCapacity + 5;
-      return {
-        ...b,
-        passengers: Math.min(cap, b.passengers + shiftedCount),
-      };
+    if (b.id !== toBusId) return b;
+    const nextAlighting = { ...b.alightingByStop };
+    const offsets = [2, 3, 4];
+    let remaining = shiftedCount;
+    for (let i = 0; i < offsets.length && remaining > 0; i++) {
+      const dest = stops[(stopIdx + offsets[i]) % stops.length];
+      const chunk =
+        i === offsets.length - 1 ? remaining : Math.round(remaining / (offsets.length - i));
+      nextAlighting[dest.id] = (nextAlighting[dest.id] ?? 0) + chunk;
+      remaining -= chunk;
     }
-    if (b.id === fromBusId && b.passengers > b.seatedCapacity) {
-      const relief = Math.min(Math.floor(shiftedCount / 2), b.passengers - b.seatedCapacity);
-      return {
-        ...b,
-        passengers: Math.max(0, b.passengers - relief),
-      };
-    }
-    return b;
+    return {
+      ...b,
+      passengers: b.passengers + shiftedCount,
+      alightingByStop: nextAlighting,
+    };
   });
+
+  const comfortableAdded = Math.min(
+    shiftedCount,
+    Math.max(0, targetBus.standardCapacity - targetBus.passengers)
+  );
 
   return {
     shiftedCount,
@@ -155,7 +165,7 @@ export function shiftWaitingCohort(
         stops: nextStops,
         buses: nextBuses,
         voluntaryDeferrals: state.active.voluntaryDeferrals + shiftedCount,
-        comfortBoarded: state.active.comfortBoarded + shiftedCount,
+        comfortBoarded: state.active.comfortBoarded + comfortableAdded,
         totalBoarded: state.active.totalBoarded + shiftedCount,
       },
     },

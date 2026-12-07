@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { CORRIDORS, SCENARIO_PRESETS } from '../data/corridors.ts';
 import { shiftWaitingCohort } from '../simulation/commuterAdvisor.ts';
 import {
@@ -74,6 +82,8 @@ export const TransitSimProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   );
   const [highlightedRuleId, setHighlightedRuleId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastNotice | null>(null);
+  const simStateRef = useRef<SimulationState>(simState);
+  simStateRef.current = simState;
 
   const pushToast = useCallback(
     (title: string, body: string, tone: ToastNotice['tone'] = 'info') => {
@@ -179,16 +189,12 @@ export const TransitSimProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const performCohortShift = useCallback(
     (stopId: string, fromBusId: string, toBusId: string) => {
-      let shifted = 0;
-      setSimState((prev) => {
-        const result = shiftWaitingCohort(prev, stopId, fromBusId, toBusId, 8);
-        shifted = result.shiftedCount;
-        return result.state;
-      });
+      const result = shiftWaitingCohort(simStateRef.current, stopId, fromBusId, toBusId, 8);
+      setSimState(result.state);
       setSelectedBusId(toBusId);
-      if (shifted > 0) {
+      if (result.shiftedCount > 0) {
         pushToast(
-          `Shifted ${shifted} Waiting Riders → ${toBusId}`,
+          `Shifted ${result.shiftedCount} Waiting Riders → ${toBusId}`,
           'Voluntary boarding deferral flattened peak load on the lead bus.',
           'success'
         );

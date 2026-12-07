@@ -49,6 +49,21 @@ test('falls back gracefully to BOARD_NOW when only 1 bus exists or trailing bus 
   assert.equal(singleRec.action, 'BOARD_NOW');
   assert.equal(singleRec.recommendedArrival.bus.id, state.active.buses[0].id);
   assert.ok(Number.isFinite(singleRec.extraWaitMinutes));
+
+  // Two buses where trailing bus is >6 min behind -> still BOARD_NOW
+  const farState = createSimulationState('101', 'BALANCED_SMART');
+  farState.active.buses = farState.active.buses.slice(0, 2);
+  farState.active.buses[0].currentStopIndex = 4;
+  farState.active.buses[0].segmentProgress = 0.6;
+  farState.active.buses[0].passengers = 46;
+  farState.active.buses[1].currentStopIndex = 1; // 3 stops (~9 min) behind lead bus
+  farState.active.buses[1].segmentProgress = 0.0;
+  farState.active.buses[1].passengers = 10;
+
+  const farRec = evaluateBoardingDecision(farState.active.buses, stopsCount, 5);
+  assert.ok(farRec);
+  assert.equal(farRec.action, 'BOARD_NOW');
+  assert.equal(farRec.recommendedArrival.bus.id, farState.active.buses[0].id);
 });
 
 test('shiftWaitingCohort clamps shifted riders to available waiting queue without negative values', () => {

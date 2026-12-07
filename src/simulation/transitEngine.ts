@@ -35,11 +35,35 @@ function cloneStops(corridor: CorridorDefinition): StopState[] {
   return corridor.stops.map((stop, idx) => ({
     ...stop,
     sequence: idx + 1,
-    waitingPassengers: Math.round(4 * stop.demandWeight),
+    waitingPassengers: Math.round(5 * stop.demandWeight),
     ticksSinceLastService: (idx * 2) % 5,
     deferredToTrailing: 0,
     skippedCount: 0,
   }));
+}
+
+function distributePassengersToStops(
+  alightingByStop: Record<string, number>,
+  stops: ReadonlyArray<{ id: string }>,
+  fromStopIndex: number,
+  count: number
+): void {
+  if (count <= 0 || stops.length === 0) return;
+  const n = stops.length;
+  const offsets = [2, 3, 4, 5];
+  let remaining = count;
+  for (let i = 0; i < offsets.length && remaining > 0; i++) {
+    const destStop = stops[(fromStopIndex + offsets[i]) % n];
+    const share =
+      i === offsets.length - 1
+        ? remaining
+        : Math.max(0, Math.round((remaining * (offsets.length - i)) / ((offsets.length - i + 1) * 1.4)));
+    const assigned = Math.min(remaining, share);
+    if (assigned > 0) {
+      alightingByStop[destStop.id] = (alightingByStop[destStop.id] ?? 0) + assigned;
+      remaining -= assigned;
+    }
+  }
 }
 
 function createInitialAlightingMap(
@@ -48,13 +72,7 @@ function createInitialAlightingMap(
   passengers: number
 ): Record<string, number> {
   const map: Record<string, number> = {};
-  if (passengers <= 0) return map;
-  const n = corridor.stops.length;
-  for (let offset = 1; offset <= 4; offset++) {
-    const targetStop = corridor.stops[(startStopIndex + offset) % n];
-    const share = offset === 2 ? 0.35 : offset === 3 ? 0.35 : 0.15;
-    map[targetStop.id] = Math.round(passengers * share);
-  }
+  distributePassengersToStops(map, corridor.stops, startStopIndex, passengers);
   return map;
 }
 
@@ -116,12 +134,14 @@ function deterministicStopInflow(
 ): number {
   const corridorSeed = corridorId === '101' ? 11 : corridorId === '204' ? 23 : 37;
   const wave =
-    0.78 +
-    0.42 * Math.sin((tick + stopIdx * 3 + corridorSeed) * 0.35) +
-    0.18 * Math.cos((tick * 2 + stopIdx) * 0.21);
+    0.8 +
+    0.45 * Math.sin((tick + stopIdx * 3 + corridorSeed) * 0.35) +
+    0.15 * Math.cos((tick * 2 + stopIdx) * 0.21);
   const boost = hasInterchange ? interchangeBoost : 1;
-  const raw = 0.52 * demandWeight * demandMultiplier * boost * wave;
-  return Math.max(0, Math.floor(raw + ((tick + stopIdx) % 3 === 0 ? 0.6 : 0)));
+  const raw = 0.68 * demandWeight * demandMultiplier * boost * wave;
+  const fractional = raw - Math.floor(raw);
+  const dither = ((tick * 7 + stopIdx * 3 + corridorSeed) % 10) / 10 < fractional ? 1 : 0;
+  return Math.max(0, Math.floor(raw) + dither);
 }
 
 function getBusLoopPosition(bus: BusUnit, stopsCount: number): number {
@@ -130,7 +150,7 @@ function getBusLoopPosition(bus: BusUnit, stopsCount: number): number {
 
 function getForwardGapStops(fromPos: number, toPos: number, stopsCount: number): number {
   const diff = (toPos - fromPos + stopsCount) % stopsCount;
-  return diff === 0 ? stopsCount : diff;
+  return diff < 0.0001 ? 0 : diff;
 }
 
 function findNearestTrailingBus(
@@ -144,7 +164,7 @@ function findNearestTrailingBus(
     if (candidate.id === leadBus.id) continue;
     const candPos = getBusLoopPosition(candidate, stopsCount);
     const gapStops = getForwardGapStops(candPos, leadPos, stopsCount);
-    const gapMinutes = gapStops * MINUTES_PER_STOP_SEGMENT;
+    const gapMinutes = gapStops === 0 ? 0.5 : gapStops * MINUTES_PER_STOP_SEGMENT;
     if (!best || gapMinutes < best.gapMinutes) {
       best = {
         bus: candidate,
@@ -164,7 +184,7 @@ function findNearestLeadGapStops(bus: BusUnit, buses: BusUnit[], stopsCount: num
     if (other.id === bus.id) continue;
     const otherPos = getBusLoopPosition(other, stopsCount);
     const gap = getForwardGapStops(myPos, otherPos, stopsCount);
-    if (gap > 0.01 && gap < minGap) {
+    if (gap < minGap) {
       minGap = gap;
     }
   }
@@ -174,12 +194,15 @@ function findNearestLeadGapStops(bus: BusUnit, buses: BusUnit[], stopsCount: num
 function computeHeadwayIrregularityPenalty(buses: BusUnit[], stopsCount: number): number {
   if (buses.length <= 1) return 0;
   const targetGap = stopsCount / buses.length;
-  let varianceSum = 0;
+  let sqDiffSum = 0;
   for (const bus of buses) {
     const gap = findNearestLeadGapStops(bus, buses, stopsCount);
-    varianceSum += Math.abs(gap - targetGap);
+    const diff = gap - targetGap;
+    sqDiffSum += diff * diff;
   }
-  return (varianceSum / buses.length) * 0.9;
+  const varianceRatio = sqDiffSum / buses.length / Math.max(1, targetGap * targetGap);
+  // Classic Waiting Time Paradox: E[W] = (H/2) * (1 + Var(H)/E[H]^2)
+  return Number((varianceRatio * 4.2).toFixed(2));
 }
 
 function stepWorld(
@@ -204,8 +227,7 @@ function stepWorld(
       ...s,
       waitingPassengers: Math.min(60, s.waitingPassengers + inflow),
       ticksSinceLastService: s.ticksSinceLastService + 1,
-      alightingPending: undefined,
-    } as StopState;
+    };
   });
 
   const buses: BusUnit[] = world.buses.map((b) => ({
@@ -243,10 +265,15 @@ function stepWorld(
         ? 1.18
         : 1.0;
 
-    // Slight drag when heavily crowded (realistic bunching driver)
+    // Crowded unregulated buses dwell and crawl slower while lightly-loaded trailing buses catch up
     const loadPctBeforeMove = (bus.passengers / bus.standardCapacity) * 100;
-    const crowdDrag =
-      !world.interventions.antiBunchingEnabled && loadPctBeforeMove > 85 ? 0.84 : 1.0;
+    const crowdDrag = !world.interventions.antiBunchingEnabled
+      ? loadPctBeforeMove > 80
+        ? 0.68
+        : loadPctBeforeMove < 45
+          ? 1.12
+          : 1.0
+      : 1.0;
 
     const nextProgress = bus.segmentProgress + BASE_PROGRESS_PER_TICK * greenWaveFactor * crowdDrag;
 
@@ -265,6 +292,10 @@ function stepWorld(
 
     const scheduledAlight = bus.alightingByStop[stop.id] ?? 0;
     const currentLoadPct = (bus.passengers / bus.standardCapacity) * 100;
+    const trailing = findNearestTrailingBus(bus, buses, stopsCount);
+    const trailingEtaTicks = trailing
+      ? Math.ceil(trailing.gapMinutes / (BASE_PROGRESS_PER_TICK * MINUTES_PER_STOP_SEGMENT))
+      : 99;
 
     const shouldSkipStop =
       world.interventions.skipStopEnabled &&
@@ -272,7 +303,7 @@ function stepWorld(
       hasBottleneckDownstream &&
       stop.waitingPassengers < 4 &&
       scheduledAlight === 0 &&
-      stop.ticksSinceLastService < 10;
+      stop.ticksSinceLastService + trailingEtaTicks <= 10;
 
     if (shouldSkipStop) {
       stop.skippedCount += 1;
@@ -288,21 +319,20 @@ function stepWorld(
     stop.ticksSinceLastService = 0;
     bus.skippingStopIds = bus.skippingStopIds.filter((id) => id !== stop.id);
 
-    // 1) Alighting (passengers exit proportionally + scheduled alighting)
-    const proportionalAlight = Math.round(bus.passengers * Math.max(0.22, stop.alightBias * 0.55));
-    const totalAlight = Math.min(bus.passengers, scheduledAlight + proportionalAlight);
+    // 1) Exact alighting from scheduled destination map
+    const totalAlight = Math.min(bus.passengers, scheduledAlight);
     bus.passengers = Math.max(0, bus.passengers - totalAlight);
     bus.alightingByStop[stop.id] = 0;
 
     // 2) Boarding & Smart Nudges
-    const loadAfterAlightPct = (bus.passengers / bus.standardCapacity) * 100;
-    const trailing = findNearestTrailingBus(bus, buses, stopsCount);
+    const projectedLoadPct =
+      ((bus.passengers + stop.waitingPassengers) / bus.standardCapacity) * 100;
     const shouldNudgeDefer =
       world.interventions.nudgesEnabled &&
-      loadAfterAlightPct > 72 &&
+      projectedLoadPct > 75 &&
       trailing !== null &&
-      trailing.gapMinutes <= 7.5 &&
-      trailing.loadPct < 68 &&
+      trailing.gapMinutes <= 9.0 &&
+      trailing.loadPct < 78 &&
       stop.waitingPassengers > 1;
 
     let willingToBoard = stop.waitingPassengers;
@@ -332,26 +362,14 @@ function stepWorld(
 
       bus.passengers += boarded;
       stop.waitingPassengers = Math.max(0, stop.waitingPassengers - boarded);
-
-      // Assign destination stops for newly boarded riders so alighting stays accurate
-      const destOffsets = [2, 3, 4];
-      let remainingAssign = boarded;
-      for (let i = 0; i < destOffsets.length && remainingAssign > 0; i++) {
-        const destStop = stops[(nextStopIdx + destOffsets[i]) % stopsCount];
-        const chunk =
-          i === destOffsets.length - 1
-            ? remainingAssign
-            : Math.round(remainingAssign / (destOffsets.length - i));
-        bus.alightingByStop[destStop.id] = (bus.alightingByStop[destStop.id] ?? 0) + chunk;
-        remainingAssign -= chunk;
-      }
+      distributePassengersToStops(bus.alightingByStop, stops, nextStopIdx, boarded);
     }
 
     // 3) Dwell time + Anti-Bunching Headway Control
     const postBoardLoadPct = (bus.passengers / bus.standardCapacity) * 100;
     bus.dwellTicksRemaining = Math.min(
       3,
-      Math.floor(boarded / 6) + (postBoardLoadPct > 90 && !world.interventions.nudgesEnabled ? 1 : 0)
+      Math.floor(boarded / 6) + (postBoardLoadPct > 85 && !world.interventions.antiBunchingEnabled ? 1 : 0)
     );
 
     const updatedLeadGap = findNearestLeadGapStops(bus, buses, stopsCount);
@@ -381,11 +399,19 @@ function stepWorld(
     buses.length > 0 ? Math.round((overcrowdedCount / buses.length) * 100) : 0;
 
   const totalWaiting = stops.reduce((acc, s) => acc + s.waitingPassengers, 0);
+  const baseHalfHeadwayMin = (corridor.targetHeadwayMinutes / 2) * (4 / Math.max(1, buses.length));
   const irregularityPenalty = computeHeadwayIrregularityPenalty(buses, stopsCount);
+  const dwellDelayPenalty = world.interventions.nudgesEnabled ? 0 : 0.7;
   const avgWaitMinutes = Number(
     Math.min(
       18,
-      Math.max(1.8, (totalWaiting / stopsCount) * 0.48 + 1.8 + irregularityPenalty)
+      Math.max(
+        1.8,
+        baseHalfHeadwayMin +
+          (totalWaiting / stopsCount) * 0.28 +
+          irregularityPenalty +
+          dwellDelayPenalty
+      )
     ).toFixed(1)
   );
 
