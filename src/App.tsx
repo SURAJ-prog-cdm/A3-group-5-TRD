@@ -1,4 +1,5 @@
 import React from 'react';
+import { InterfaceLauncher } from './components/layout/InterfaceLauncher.tsx';
 import { TopNavShell } from './components/layout/TopNavShell.tsx';
 import { OpsSimulatorTab } from './components/ops/OpsSimulatorTab.tsx';
 import { CommuterRadarTab } from './components/portals/CommuterRadarTab.tsx';
@@ -7,6 +8,10 @@ import { TransitSimProvider, useTransitSim } from './context/TransitSimContext.t
 
 const ActiveTabRouter: React.FC = () => {
   const { activeTab } = useTransitSim();
+
+  if (activeTab === 'LAUNCHER') {
+    return <InterfaceLauncher />;
+  }
 
   if (activeTab === 'COMMUTER') {
     return <CommuterRadarTab />;

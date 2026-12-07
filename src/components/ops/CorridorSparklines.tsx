@@ -15,11 +15,12 @@ function buildPolylinePoints(
   maxVal: number
 ): string {
   if (values.length === 0) return '';
+  const range = Math.max(1, maxVal - minVal);
   if (values.length === 1) {
-    const y = height - ((values[0] - minVal) / Math.max(1, maxVal - minVal)) * height;
+    const clamped = Math.max(minVal, Math.min(maxVal, values[0]));
+    const y = height - ((clamped - minVal) / range) * (height - 12) - 6;
     return `0,${y.toFixed(1)} ${width},${y.toFixed(1)}`;
   }
-  const range = Math.max(1, maxVal - minVal);
   return values
     .map((v, idx) => {
       const x = (idx / (values.length - 1)) * width;
@@ -40,35 +41,35 @@ const SparklineCard: React.FC<{
   activeColor: string;
 }> = ({ title, unit, activeSeries, shadowSeries, minVal, maxVal, activeColor }) => {
   const width = 360;
-  const height = 104;
+  const height = 100;
   const activeLatest = activeSeries[activeSeries.length - 1] ?? 0;
   const shadowLatest = shadowSeries[shadowSeries.length - 1] ?? 0;
 
   return (
-    <div className="prismatic-card rounded-3xl p-4 sm:p-5">
+    <div className="prismatic-subcard rounded-2xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-mono-timer text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {title}
           </p>
-          <div className="mt-1 flex items-baseline gap-3">
-            <span className="font-mono-timer text-xl font-extrabold" style={{ color: activeColor }}>
+          <div className="mt-0.5 flex items-baseline gap-2.5">
+            <span className="font-mono-timer text-lg font-extrabold" style={{ color: activeColor }}>
               {activeLatest}
               {unit}
             </span>
             <span className="font-mono-timer text-xs font-bold text-slate-400">
               vs {shadowLatest}
-              {unit} unregulated
+              {unit} baseline
             </span>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-extrabold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500">
           <TrendingDown className="h-3 w-3 text-emerald-500" />
-          Last {activeSeries.length} ticks
+          {activeSeries.length} ticks
         </span>
       </div>
 
-      <svg viewBox={`0 0 ${width} ${height}`} className="mt-3 h-24 w-full overflow-visible">
+      <svg viewBox={`0 0 ${width} ${height}`} className="mt-2.5 h-20 w-full overflow-visible">
         <line
           x1={0}
           y1={height / 2}
@@ -94,17 +95,6 @@ const SparklineCard: React.FC<{
           points={buildPolylinePoints(activeSeries, width, height, minVal, maxVal)}
         />
       </svg>
-
-      <div className="mt-1 flex items-center gap-4 text-[11px] font-bold">
-        <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
-          <span className="h-2 w-4 rounded-full" style={{ backgroundColor: activeColor }} />
-          Active Fleet
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-          <span className="h-0.5 w-4 border-t-2 border-dashed border-slate-400" />
-          Shadow Unregulated Baseline
-        </span>
-      </div>
     </div>
   );
 };
@@ -114,18 +104,18 @@ export const CorridorSparklines: React.FC<CorridorSparklinesProps> = ({
   shadowHistory,
 }) => {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-3 md:grid-cols-2">
       <SparklineCard
-        title="Corridor Avg Passenger Wait Time"
+        title="Avg Passenger Wait Time"
         unit=" min"
         activeSeries={activeHistory.map((h) => h.avgWaitMinutes)}
         shadowSeries={shadowHistory.map((h) => h.avgWaitMinutes)}
         minVal={0}
-        maxVal={16}
+        maxVal={18}
         activeColor="#4F46E5"
       />
       <SparklineCard
-        title="Peak Corridor Bus Occupancy"
+        title="Peak Corridor Occupancy"
         unit="%"
         activeSeries={activeHistory.map((h) => h.peakOccupancyPct)}
         shadowSeries={shadowHistory.map((h) => h.peakOccupancyPct)}

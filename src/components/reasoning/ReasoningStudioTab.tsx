@@ -10,43 +10,53 @@ import {
   Users,
 } from 'lucide-react';
 import { DECISION_RULES } from '../../data/decisionMatrix.ts';
+import { getArrivalsForStop } from '../../simulation/commuterAdvisor.ts';
 import { useTransitSim } from '../../context/TransitSimContext.tsx';
 import { DecisionMatrixCard } from './DecisionMatrixCard.tsx';
+import { McdaCalculatorCard } from './McdaCalculatorCard.tsx';
 
 export const ReasoningStudioTab: React.FC = () => {
-  const { comparisonMetrics, simState, runRuleSimulationTest } = useTransitSim();
+  const { comparisonMetrics, simState, selectedStopId, runRuleSimulationTest } = useTransitSim();
   const [showFormulas, setShowFormulas] = useState(false);
+  const [showRules, setShowRules] = useState(true);
   const [expandedRuleId, setExpandedRuleId] = useState<string>('BUS_BUNCHING');
 
   const { active, shadow, assumptions } = comparisonMetrics;
+  const stopIdx = Math.max(
+    0,
+    simState.active.stops.findIndex((s) => s.id === selectedStopId)
+  );
+  const arrivals = getArrivalsForStop(simState.active.buses, simState.active.stops.length, stopIdx);
+  const lead = arrivals[0];
+  const trailing = arrivals[1] ?? arrivals[0];
 
   const kpiCards = [
     {
-      label: 'Avg Passenger Wait Time',
+      label: 'Avg Wait Time',
       activeVal: `${active.avgWaitMinutes} min`,
-      shadowVal: `${shadow.avgWaitMinutes} min unregulated`,
+      shadowVal: `${shadow.avgWaitMinutes}m baseline`,
       delta:
         comparisonMetrics.waitReductionPct > 0
-          ? `-${comparisonMetrics.waitReductionPct}% wait`
-          : 'Matched baseline',
+          ? `-${comparisonMetrics.waitReductionPct}%`
+          : 'Matched',
       icon: <Clock className="h-4 w-4 text-indigo-500" />,
       positive: active.avgWaitMinutes <= shadow.avgWaitMinutes,
     },
     {
-      label: 'Overcrowded Trips (>85% Load)',
+      label: 'Overcrowded Trips',
       activeVal: `${active.overcrowdedRatePct}%`,
-      shadowVal: `${shadow.overcrowdedRatePct}% unregulated`,
+      shadowVal: `${shadow.overcrowdedRatePct}% baseline`,
       delta:
         comparisonMetrics.overcrowdingReductionPct > 0
-          ? `-${comparisonMetrics.overcrowdingReductionPct}% crush`
-          : '0% reduction',
+          ? `-${comparisonMetrics.overcrowdingReductionPct}%`
+          : '0%',
       icon: <Users className="h-4 w-4 text-rose-500" />,
       positive: active.overcrowdedRatePct <= shadow.overcrowdedRatePct,
     },
     {
-      label: 'Comfort-Weighted Rides (≤50 Pax)',
+      label: 'Comfort Rides (≤50)',
       activeVal: `${active.comfortRidePct}%`,
-      shadowVal: `${shadow.comfortRidePct}% unregulated`,
+      shadowVal: `${shadow.comfortRidePct}% baseline`,
       delta:
         comparisonMetrics.comfortGainPts >= 0
           ? `+${comparisonMetrics.comfortGainPts} pts`
@@ -55,60 +65,52 @@ export const ReasoningStudioTab: React.FC = () => {
       positive: comparisonMetrics.comfortGainPts >= 0,
     },
     {
-      label: 'Est. Mode-Shift CO₂ Avoided',
-      activeVal: `${comparisonMetrics.estimatedDailyCo2SavedKg} kg/day`,
-      shadowVal: `${comparisonMetrics.retainedDailyCommuters} riders retained`,
-      delta: 'SDG 11.2 Impact',
+      label: 'CO₂ Avoided',
+      activeVal: `${comparisonMetrics.estimatedDailyCo2SavedKg} kg/d`,
+      shadowVal: `${comparisonMetrics.retainedDailyCommuters} retained`,
+      delta: 'SDG 11.2',
       icon: <Leaf className="h-4 w-4 text-cyan-500" />,
       positive: true,
     },
   ];
 
   return (
-    <div className="animate-panel-in space-y-5">
-      {/* SDG 11 Hero Banner */}
-      <section className="electric-hero rounded-3xl p-5 text-white sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
+    <div className="animate-panel-in space-y-4">
+      {/* Tier 1: Calm Electric Hero + 4 Before-vs-After KPIs */}
+      <section className="electric-hero rounded-3xl p-5 text-white">
+        <div className="bg-futuristic-grid pointer-events-none absolute inset-0 opacity-20" />
+        <div className="relative flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider">
               <Award className="h-3.5 w-3.5 text-cyan-200" />
-              SDG 11 · Thinking, Reasoning &amp; Decision Making Studio
+              SDG 11 · Shadow Twin Proof
             </span>
-            <h2 className="font-display mt-2 text-xl font-extrabold tracking-tight sm:text-2xl">
-              Reducing Wait Times &amp; Overcrowding Without Buying More Buses
+            <h2 className="font-display mt-1.5 text-lg font-extrabold sm:text-xl">
+              Same Buses, Smarter Decisions — Live Baseline Comparison
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-indigo-100 sm:text-sm">
-              Every tick below runs a live <strong>Shadow Unregulated Twin</strong> with the exact
-              same passenger arrivals (tick {simState.shadow.tick}) and zero smart interventions,
-              proving how occupancy transparency and headway control transform existing capacity.
-            </p>
           </div>
-          <div className="rounded-2xl border border-white/20 bg-slate-950/25 px-4 py-3 text-right backdrop-blur-md">
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-200">
-              Active Fleet Deferrals
-            </p>
-            <p className="font-mono-timer mt-0.5 text-2xl font-extrabold">
+          <div className="rounded-2xl border border-white/20 bg-white/12 px-4 py-2 text-right backdrop-blur-md">
+            <p className="font-mono-timer text-xl font-extrabold">
               {simState.active.voluntaryDeferrals}
             </p>
-            <p className="text-[11px] text-indigo-100">riders shifted to quieter buses</p>
+            <p className="text-[10px] font-bold text-cyan-100">voluntary deferrals</p>
           </div>
         </div>
       </section>
 
-      {/* Before vs After Shadow Twin Scorecard */}
-      <section className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {kpiCards.map((card) => (
-          <div key={card.label} className="prismatic-card rounded-3xl p-4 sm:p-5">
+          <div key={card.label} className="prismatic-card rounded-3xl p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {card.label}
               </span>
               {card.icon}
             </div>
-            <p className="font-mono-timer mt-2 text-2xl font-extrabold tracking-tight">
+            <p className="font-mono-timer mt-1.5 text-2xl font-extrabold tracking-tight">
               {card.activeVal}
             </p>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+            <div className="mt-1.5 flex items-center justify-between gap-1 text-[11px]">
               <span className="text-slate-500 dark:text-slate-400">{card.shadowVal}</span>
               <span
                 className={`rounded-full px-2 py-0.5 font-mono-timer font-extrabold ${
@@ -124,10 +126,54 @@ export const ReasoningStudioTab: React.FC = () => {
         ))}
       </section>
 
-      {/* Expandable Model Assumptions & Formulas Drawer */}
+      {/* Tier 2: Interactive TRD Topic 10 (MCDA) + Topic 6 (Conditional Logic) */}
+      <McdaCalculatorCard
+        leadOccPct={lead?.occupancyPct ?? 88}
+        leadEtaMin={lead?.etaMinutes ?? 2}
+        trailingOccPct={trailing?.occupancyPct ?? 38}
+        trailingEtaMin={trailing?.etaMinutes ?? 6}
+      />
+
       <section className="prismatic-card rounded-3xl p-4 sm:p-5">
         <button
           type="button"
+          aria-expanded={showRules}
+          onClick={() => setShowRules((v) => !v)}
+          className="tactile-btn flex w-full items-center justify-between gap-3 text-left"
+        >
+          <div>
+            <p className="font-mono-timer text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-cyan-400">
+              TRD Topic 6 · Conditional Logic &amp; Edge Cases
+            </p>
+            <h3 className="font-display text-base font-extrabold">
+              4 Deterministic Fleet Rules (Problem → Signal → Action)
+            </h3>
+          </div>
+          {showRules ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
+
+        {showRules && (
+          <div className="animate-panel-in mt-4 grid gap-4 md:grid-cols-2">
+            {DECISION_RULES.map((rule) => (
+              <DecisionMatrixCard
+                key={rule.id}
+                rule={rule}
+                expanded={expandedRuleId === rule.id}
+                onToggleExpand={() =>
+                  setExpandedRuleId((prev) => (prev === rule.id ? '' : rule.id))
+                }
+                onTestRule={runRuleSimulationTest}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Tier 3: Collapsed Transparent Formulas Drawer */}
+      <section className="prismatic-card rounded-3xl p-4 sm:p-5">
+        <button
+          type="button"
+          aria-expanded={showFormulas}
           onClick={() => setShowFormulas((v) => !v)}
           className="tactile-btn flex w-full items-center justify-between gap-3 text-left"
         >
@@ -138,8 +184,7 @@ export const ReasoningStudioTab: React.FC = () => {
                 Model Assumptions &amp; Transparent Formulas
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Inspect exact mathematical parameters behind Shadow Twin KPIs, Comfort %, and CO₂
-                mode-shift estimates.
+                Capacity caps, wait-time paradox formula, and CO₂ mode-shift constants.
               </p>
             </div>
           </div>
@@ -152,56 +197,28 @@ export const ReasoningStudioTab: React.FC = () => {
               <p className="font-bold text-indigo-700 dark:text-cyan-300">Capacity Thresholds</p>
               <p className="mt-1 font-mono-timer text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
                 Standard = {assumptions.standardCapacity} ({assumptions.seatedCapacity} seats +{' '}
-                {assumptions.comfortableStanding} standing). Smart soft cap ={' '}
-                {assumptions.softSmartCap}; Unregulated crush cap ={' '}
-                {assumptions.crushUnregulatedCap}.
+                {assumptions.comfortableStanding} standing). Smart cap = {assumptions.softSmartCap};
+                Crush cap = {assumptions.crushUnregulatedCap}.
               </p>
             </div>
             <div className="prismatic-subcard rounded-2xl p-3.5">
               <p className="font-bold text-indigo-700 dark:text-cyan-300">Wait &amp; Comfort %</p>
               <p className="mt-1 font-mono-timer text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-                Avg Wait = f(queue depth, headway irregularity). Comfort Ride % = (boarded ≤{' '}
-                {assumptions.standardCapacity} pax / total boarded) × 100.
+                Avg Wait uses Waiting Time Paradox (headway variance + stop queue). Comfort % =
+                (boarded ≤ {assumptions.standardCapacity} / total) × 100.
               </p>
             </div>
             <div className="prismatic-subcard rounded-2xl p-3.5">
               <p className="font-bold text-indigo-700 dark:text-cyan-300">CO₂ Retention Heuristic</p>
               <p className="mt-1 font-mono-timer text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-                Retained = avoided crush riders ×{' '}
-                {Math.round(assumptions.avoidedCrushModeShiftRate * 100)}% mode-shift ×{' '}
-                {assumptions.dailyServiceHoursFactor} daily factor × {assumptions.avgTripKm} km ×{' '}
+                Retained = (avoided crush + smart shifts × 2) ×{' '}
+                {Math.round(assumptions.avoidedCrushModeShiftRate * 100)}% ×{' '}
+                {assumptions.dailyServiceHoursFactor} × {assumptions.avgTripKm} km ×{' '}
                 {assumptions.co2KgPerVehicleKm} kg/km.
               </p>
             </div>
           </div>
         )}
-      </section>
-
-      {/* Interactive 4-Rule Decision Matrix */}
-      <section className="space-y-3">
-        <div>
-          <h3 className="font-display text-lg font-extrabold tracking-tight">
-            Interactive Decision-Making Matrix (Problem → Signal → Reasoning → Action)
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Click any rule to inspect its If-Then logic and trade-off, then test it directly inside
-            the live simulator.
-          </p>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          {DECISION_RULES.map((rule) => (
-            <DecisionMatrixCard
-              key={rule.id}
-              rule={rule}
-              expanded={expandedRuleId === rule.id}
-              onToggleExpand={() =>
-                setExpandedRuleId((prev) => (prev === rule.id ? '' : rule.id))
-              }
-              onTestRule={runRuleSimulationTest}
-            />
-          ))}
-        </div>
       </section>
     </div>
   );

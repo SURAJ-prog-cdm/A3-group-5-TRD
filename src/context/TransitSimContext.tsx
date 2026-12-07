@@ -30,7 +30,7 @@ import type {
   SimulationState,
 } from '../types/transit.ts';
 
-export type AppTab = 'COMMUTER' | 'OPS' | 'REASONING';
+export type AppTab = 'LAUNCHER' | 'COMMUTER' | 'OPS' | 'REASONING';
 
 export interface ToastNotice {
   id: number;
@@ -73,7 +73,7 @@ export const TransitSimProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [simState, setSimState] = useState<SimulationState>(() =>
     createSimulationState('101', 'BALANCED_SMART')
   );
-  const [activeTab, setActiveTab] = useState<AppTab>('COMMUTER');
+  const [activeTab, setActiveTab] = useState<AppTab>('LAUNCHER');
   const [speed, setSpeed] = useState<SimulationSpeed>(1);
   const [isDark, setIsDark] = useState<boolean>(false);
   const [selectedStopId, setSelectedStopId] = useState<string>(() => CORRIDORS['101'].stops[5].id);
@@ -225,6 +225,8 @@ export const TransitSimProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       });
       if (config.dispatchRelief) {
         setSelectedBusId('R1');
+      } else if (selectedBusId === 'R1') {
+        setSelectedBusId(corridor.initialBuses[0].id);
       }
       setActiveTab('OPS');
       pushToast(

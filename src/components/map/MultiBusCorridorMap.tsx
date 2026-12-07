@@ -73,23 +73,23 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
   onSelectBus,
 }) => {
   const gradId = useId().replace(/:/g, '');
-  const viewWidth = Math.max(880, 120 + Math.max(stops.length - 1, 1) * 94);
-  const viewHeight = 250;
-  const padX = 64;
+  const viewWidth = Math.max(940, 140 + Math.max(stops.length - 1, 1) * 98);
+  const viewHeight = 290;
+  const padX = 72;
 
   const stationPoints = stops.map((stop, idx) => {
     const total = Math.max(stops.length - 1, 1);
     const x = Math.round(padX + (idx / total) * (viewWidth - padX * 2));
     const isTerminus = idx === 0 || idx === stops.length - 1;
     const y = isTerminus
-      ? 122
+      ? 142
       : idx % 2 === 1
         ? idx % 4 === 1
-          ? 84
-          : 96
+          ? 112
+          : 120
         : idx % 4 === 0
-          ? 148
-          : 136;
+          ? 166
+          : 156;
     return {
       stop,
       idx,
@@ -104,6 +104,19 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
     segments.push(buildSegmentBezier(stationPoints[i], stationPoints[i + 1]));
   }
 
+  const wrapSegment: CubicSeg | null =
+    stationPoints.length >= 2
+      ? {
+          p0: {
+            x: stationPoints[stationPoints.length - 1].x,
+            y: stationPoints[stationPoints.length - 1].y,
+          },
+          cp1: { x: stationPoints[stationPoints.length - 1].x + 36, y: viewHeight - 16 },
+          cp2: { x: stationPoints[0].x - 36, y: viewHeight - 16 },
+          p3: { x: stationPoints[0].x, y: stationPoints[0].y },
+        }
+      : null;
+
   const fullTrackD =
     stationPoints.length > 0
       ? [
@@ -115,44 +128,66 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
         ].join(' ')
       : '';
 
+  // Compute raw coordinates for every bus, then fan out bunched buses sitting within 28px
+  const rawPositions = buses.map((bus) => {
+    const pt: Pt =
+      bus.currentStopIndex >= segments.length
+        ? wrapSegment
+          ? evalCubicBezier(wrapSegment, bus.segmentProgress)
+          : stationPoints[stationPoints.length - 1]
+        : evalCubicBezier(segments[bus.currentStopIndex], bus.segmentProgress);
+    return { bus, x: pt.x, y: pt.y };
+  });
+
+  const fannedPositions = rawPositions.map((item, idx) => {
+    const cluster = rawPositions.filter(
+      (other) => Math.hypot(other.x - item.x, other.y - item.y) < 30
+    );
+    const clusterIndex = cluster.findIndex((c) => c.bus.id === item.bus.id);
+    const offsetStep = cluster.length > 1 ? clusterIndex - (cluster.length - 1) / 2 : 0;
+    const busX = Math.max(40, Math.min(viewWidth - 40, item.x + offsetStep * 28));
+    const busY = Math.max(52, Math.min(viewHeight - 44, item.y + (idx % 2 === 0 ? -2 : 2)));
+    return {
+      bus: item.bus,
+      busX,
+      busY,
+      pillOffsetY: cluster.length > 1 && clusterIndex % 2 === 1 ? -54 : -34,
+    };
+  });
+
   return (
     <div className="prismatic-card rounded-3xl p-4 sm:p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-extrabold text-indigo-700 dark:bg-indigo-950/70 dark:text-cyan-300">
-              <Radio className="h-3 w-3 animate-pulse" />
-              LIVE CORRIDOR SCHEMATIC
-            </span>
-            <span className="font-mono-timer text-xs font-bold text-slate-500 dark:text-slate-400">
-              {buses.length} Active Buses · Click any stop or bus
-            </span>
-          </div>
-          <h3 className="font-display mt-1 text-base font-extrabold tracking-tight">
-            {corridor.routeNumber}: {corridor.name}
-          </h3>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-extrabold text-indigo-700 dark:bg-indigo-950/70 dark:text-cyan-300">
+            <Radio className="h-3 w-3 animate-pulse" />
+            LIVE CORRIDOR
+          </span>
+          <span className="font-mono-timer text-xs font-bold text-slate-500 dark:text-slate-400">
+            {corridor.routeNumber} · {buses.length} active buses
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+        <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold">
+          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
             ≤60% Seated
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+          <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300">
             <span className="h-2 w-2 rounded-full bg-amber-500" />
             61–85% Standing
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+          <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300">
             <span className="h-2 w-2 rounded-full bg-rose-500" />
             &gt;85% Packed
           </span>
         </div>
       </div>
 
-      <div className="overflow-x-auto pb-2">
+      <div className="overflow-x-auto pb-1">
         <svg
           viewBox={`0 0 ${viewWidth} ${viewHeight}`}
-          className="h-[240px] w-full min-w-[760px] select-none"
+          className="h-[246px] w-full min-w-[760px] select-none"
           role="img"
           aria-label={`Live corridor schematic map for ${corridor.routeNumber}`}
         >
@@ -164,10 +199,9 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
             </linearGradient>
           </defs>
 
-          {/* Loop Wrap-Around Hint */}
-          {stationPoints.length >= 2 && (
+          {wrapSegment && (
             <path
-              d={`M ${stationPoints[stationPoints.length - 1].x} ${stationPoints[stationPoints.length - 1].y} C ${stationPoints[stationPoints.length - 1].x + 36} ${viewHeight - 24}, ${stationPoints[0].x - 36} ${viewHeight - 24}, ${stationPoints[0].x} ${stationPoints[0].y}`}
+              d={`M ${wrapSegment.p0.x} ${wrapSegment.p0.y} C ${wrapSegment.cp1.x} ${wrapSegment.cp1.y}, ${wrapSegment.cp2.x} ${wrapSegment.cp2.y}, ${wrapSegment.p3.x} ${wrapSegment.p3.y}`}
               fill="none"
               stroke="currentColor"
               strokeOpacity={0.14}
@@ -176,12 +210,11 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
             />
           )}
 
-          {/* Track Underlay & Gradient Corridor Spine */}
           <path
             d={fullTrackD}
             fill="none"
             stroke="currentColor"
-            strokeOpacity={0.1}
+            strokeOpacity={0.09}
             strokeWidth={12}
             strokeLinecap="round"
           />
@@ -202,8 +235,8 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
                 : stop.waitingPassengers >= 8
                   ? { bg: '#FEF3C7', text: '#B45309', border: '#FCD34D' }
                   : { bg: '#EEF2FF', text: '#4338CA', border: '#C7D2FE' };
-            const labelY = isUpper ? y - 34 : y + 32;
-            const queueY = isUpper ? y - 18 : y + 48;
+            const labelY = isUpper ? y - 68 : y + 36;
+            const queueY = isUpper ? y - 52 : y + 52;
 
             return (
               <g
@@ -240,7 +273,14 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
                   strokeWidth={isSelected ? 3 : 2.5}
                 />
                 {stop.metroInterchange && (
-                  <circle cx={x + 9} cy={y - 9} r={5} fill="#06B6D4" stroke="#FFFFFF" strokeWidth={1.5} />
+                  <circle
+                    cx={x + 9}
+                    cy={y - 9}
+                    r={5}
+                    fill="#06B6D4"
+                    stroke="#FFFFFF"
+                    strokeWidth={1.5}
+                  />
                 )}
 
                 <text
@@ -252,7 +292,6 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
                   {idx + 1}. {stop.shortName}
                 </text>
 
-                {/* Live Waiting Queue Pill */}
                 <g transform={`translate(${x - 24}, ${queueY - 10})`}>
                   <rect
                     width={48}
@@ -276,7 +315,7 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
                 {stop.metroInterchange && (
                   <text
                     x={x}
-                    y={isUpper ? labelY - 12 : queueY + 18}
+                    y={isUpper ? labelY - 14 : queueY + 18}
                     textAnchor="middle"
                     className="fill-cyan-600 text-[9px] font-extrabold dark:fill-cyan-400"
                   >
@@ -287,20 +326,18 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
             );
           })}
 
-          {/* Multi-Bus Live Pins */}
-          {buses.map((bus) => {
-            const segIdx = Math.min(bus.currentStopIndex, Math.max(0, segments.length - 1));
-            const pt: Pt =
-              bus.currentStopIndex >= segments.length
-                ? stationPoints[stationPoints.length - 1]
-                : evalCubicBezier(segments[segIdx], bus.segmentProgress);
-
+          {/* Multi-Bus Live Pins (with bunched fan-out) */}
+          {fannedPositions.map(({ bus, busX, busY, pillOffsetY }) => {
             const occPct = Math.round((bus.passengers / bus.standardCapacity) * 100);
             const palette = getOccupancyColor(occPct);
             const isSelected = bus.id === selectedBusId;
             const statusText = getShortStatus(bus.status, bus.isRelief);
-            const busX = Math.max(36, Math.min(viewWidth - 36, pt.x));
-            const busY = Math.max(44, Math.min(viewHeight - 40, pt.y));
+
+            const pillText =
+              statusText !== 'LIVE'
+                ? `${bus.isRelief ? 'R1' : bus.id} · ${occPct}% · ${statusText}`
+                : `${bus.isRelief ? 'R1' : bus.id} · ${occPct}%`;
+            const pillW = statusText !== 'LIVE' ? 104 : 72;
 
             return (
               <g
@@ -346,56 +383,39 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
                   {bus.isRelief ? 'R1' : bus.id.split('-')[1] || bus.id}
                 </text>
 
-                {/* Floating Telemetry Pill */}
-                <g transform="translate(-36, -38)">
+                <g transform={`translate(${-pillW / 2}, ${pillOffsetY})`}>
                   <rect
-                    width={72}
-                    height={21}
-                    rx={10.5}
+                    width={pillW}
+                    height={20}
+                    rx={10}
                     fill={isSelected ? '#0F172A' : palette.badgeBg}
                     stroke={isSelected ? '#06B6D4' : palette.stroke}
                     strokeWidth={1.3}
                   />
                   <text
-                    x={36}
-                    y={14}
+                    x={pillW / 2}
+                    y={13.5}
                     textAnchor="middle"
                     fill={isSelected ? '#FFFFFF' : palette.stroke}
-                    className="font-mono-timer text-[9.5px] font-extrabold"
+                    className="font-mono-timer text-[9px] font-extrabold"
                   >
-                    {bus.isRelief ? 'R1' : bus.id} · {occPct}%
+                    {pillText}
                   </text>
                 </g>
-
-                {statusText !== 'LIVE' && (
-                  <g transform="translate(-24, 15)">
-                    <rect width={48} height={14} rx={7} fill="#1E293B" />
-                    <text
-                      x={24}
-                      y={10}
-                      textAnchor="middle"
-                      fill="#38BDF8"
-                      className="font-mono-timer text-[8px] font-bold"
-                    >
-                      {statusText}
-                    </text>
-                  </g>
-                )}
               </g>
             );
           })}
         </svg>
       </div>
 
-      {/* Quick Legend Footer */}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5 text-[11px] text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/60 pt-2 text-[11px] text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
         <span className="inline-flex items-center gap-1.5">
           <Users className="h-3.5 w-3.5 text-indigo-500" />
-          Stop pills show live waiting passenger queues.
+          Click any stop to set boarding point
         </span>
         <span className="inline-flex items-center gap-1.5">
           <TrainFront className="h-3.5 w-3.5 text-cyan-500" />
-          Cyan dot marks Metro Interchange hubs.
+          Cyan dot marks Metro interchange
         </span>
       </div>
     </div>
