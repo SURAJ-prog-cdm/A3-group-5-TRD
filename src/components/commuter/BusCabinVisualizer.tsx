@@ -26,7 +26,7 @@ export const BusCabinVisualizer: React.FC<BusCabinVisualizerProps> = ({ bus, sto
         : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800';
 
   const statusLabel =
-    occPct <= 60 ? 'Comfortable · Seats Open' : occPct <= 85 ? 'Filling · Standing Room' : 'Packed · Overcrowded';
+    occPct <= 60 ? 'Seats Free' : occPct <= 85 ? 'Standing Room' : 'Very Crowded';
 
   // Render 34 seats across 9 rows (rows 1-8 have 2+2=32 seats; back bench has 2 seats shown cleanly)
   const seatIndices = Array.from({ length: bus.seatedCapacity }, (_, i) => i);
@@ -37,7 +37,7 @@ export const BusCabinVisualizer: React.FC<BusCabinVisualizerProps> = ({ bus, sto
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-mono-timer text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-cyan-400">
-            2D Live Cabin Occupancy · {bus.registrationNo}
+            Inside the Bus · {bus.registrationNo}
           </p>
           <h3 className="font-display mt-0.5 text-lg font-extrabold">
             {bus.label} — {bus.passengers}/{bus.standardCapacity} Riders ({occPct}%)
@@ -57,12 +57,12 @@ export const BusCabinVisualizer: React.FC<BusCabinVisualizerProps> = ({ bus, sto
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Footprints className="h-3.5 w-3.5 text-amber-500" />
-            Standing Aisle: {standingFilled}/{bus.comfortableStanding}
+            Standing Space: {standingFilled}/{bus.comfortableStanding}
           </span>
           {crushOverflow > 0 ? (
             <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400">
               <ShieldAlert className="h-3.5 w-3.5" />
-              +{crushOverflow} Crush Overflow
+              +{crushOverflow} Over Limit
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
@@ -130,7 +130,7 @@ export const BusCabinVisualizer: React.FC<BusCabinVisualizerProps> = ({ bus, sto
               </div>
               {crushOverflow > 0 && (
                 <span className="rounded-full bg-rose-500 px-2 py-0.5 font-mono-timer text-[10px] font-extrabold text-white">
-                  +{crushOverflow} CRUSH
+                  +{crushOverflow} EXTRA
                 </span>
               )}
             </div>
@@ -160,7 +160,7 @@ export const BusCabinVisualizer: React.FC<BusCabinVisualizerProps> = ({ bus, sto
       {/* Next 3 Stops Load Prediction */}
       <div className="mt-4">
         <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-          Predicted Load Over Next 3 Stops
+          How Full It Will Be at Next 3 Stops
         </p>
         <div className="mt-2 grid grid-cols-3 gap-2.5">
           {nextLoads.map((item) => {

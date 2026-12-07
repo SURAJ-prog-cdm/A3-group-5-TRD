@@ -15,26 +15,26 @@ export const InterfaceLauncher: React.FC = () => {
   }> = [
     {
       tab: 'COMMUTER',
-      priority: 'Primary · Rider Interface',
-      title: 'Commuter Radar',
-      subtitle: 'Live arrival ETAs, smart "Board vs. Wait" decisions, and bus occupancy.',
+      priority: 'For Passengers',
+      title: 'Bus Finder',
+      subtitle: 'See when the next bus arrives, how full it is, and if waiting saves you from a crowd.',
       liveStat: `${simState.active.buses.length} live buses · ${comparisonMetrics.active.avgWaitMinutes} min avg wait`,
       icon: <Radar className="h-5 w-5" />,
     },
     {
       tab: 'OPS',
-      priority: 'Control · Fleet Interface',
-      title: 'Fleet Ops & Simulator',
-      subtitle: 'Anti-bunching headway pacing, rush-hour surges, and relief dispatch.',
-      liveStat: `${comparisonMetrics.active.overcrowdedRatePct}% overcrowded vs ${comparisonMetrics.shadow.overcrowdedRatePct}% unregulated`,
+      priority: 'For Bus Control',
+      title: 'Traffic & Bus Control',
+      subtitle: 'Test rush-hour crowds, keep buses evenly spaced, and send extra backup buses.',
+      liveStat: `${comparisonMetrics.active.overcrowdedRatePct}% crowded vs ${comparisonMetrics.shadow.overcrowdedRatePct}% without help`,
       icon: <SlidersHorizontal className="h-5 w-5" />,
     },
     {
       tab: 'REASONING',
-      priority: 'Analysis · TRD & SDG 11',
-      title: 'TRD Logic & Impact',
-      subtitle: 'Conditional logic rules, MCDA weighted scoring, and Shadow Twin KPIs.',
-      liveStat: `${comparisonMetrics.estimatedDailyCo2SavedKg} kg/day CO₂ avoided`,
+      priority: 'Project Logic (TRD)',
+      title: 'Why It Works',
+      subtitle: 'Compare before vs. after results, test If-Then rules, and score choices.',
+      liveStat: `${comparisonMetrics.estimatedDailyCo2SavedKg} kg/day pollution saved`,
       icon: <BrainCircuit className="h-5 w-5" />,
     },
   ];
@@ -42,7 +42,6 @@ export const InterfaceLauncher: React.FC = () => {
   return (
     <div className="animate-panel-in mx-auto flex min-h-[calc(100vh-8rem)] max-w-4xl flex-col justify-center py-4">
       <div className="prismatic-card rounded-[2rem] p-6 sm:p-10">
-        {/* Sreenidhi-Style Clean Centered Header */}
         <div className="flex flex-col items-center text-center">
           <div className="electric-hero flex h-14 w-14 items-center justify-center rounded-2xl text-white">
             <Bus className="h-7 w-7" />
@@ -51,14 +50,13 @@ export const InterfaceLauncher: React.FC = () => {
             SDG 11 · {corridor.routeNumber}
           </span>
           <h2 className="font-display mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            MetroPulse Smart Transit
+            MetroPulse Smart Bus
           </h2>
           <p className="mt-1.5 max-w-lg text-sm text-slate-600 dark:text-slate-300">
-            Select an interface by role and importance—zero sign-in required.
+            Pick a view below to get started — no sign-in needed.
           </p>
         </div>
 
-        {/* 3 Clean Sreenidhi-Style Role Tiles */}
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {cards.map((card) => (
             <button

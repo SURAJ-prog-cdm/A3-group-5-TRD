@@ -28,14 +28,13 @@ export const MetroInterchangeCard: React.FC<MetroInterchangeCardProps> = ({
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             <TrainFront className="h-3.5 w-3.5 text-cyan-500" />
-            MULTIMODAL FEEDER
+            NEARBY METRO
           </span>
           <h3 className="font-display mt-2 text-base font-extrabold">
-            No Direct Rail Link at {selectedStop.shortName}
+            No Metro Station Right Here
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-            Metro relief transfers are available at nearby interchange hubs to bypass peak road
-            congestion.
+            If buses get too crowded, you can switch to the Metro at nearby major stops to skip road traffic.
           </p>
         </div>
 
@@ -68,7 +67,7 @@ export const MetroInterchangeCard: React.FC<MetroInterchangeCardProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-50 px-2.5 py-0.5 text-[11px] font-extrabold text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
             <TrainFront className="h-3.5 w-3.5" />
-            SMART INTERCHANGE
+            METRO CONNECTION
           </span>
           <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${lineBadge}`}>
             {interchange.line}
@@ -77,8 +76,7 @@ export const MetroInterchangeCard: React.FC<MetroInterchangeCardProps> = ({
 
         <h3 className="font-display mt-2 text-lg font-extrabold">{interchange.stationName}</h3>
         <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-          When queues build at {selectedStop.shortName}, shifting long-haul trips onto rail cuts
-          corridor dwell delays.
+          If the bus line at {selectedStop.shortName} gets too long, taking the Metro from here saves time.
         </p>
       </div>
 
@@ -86,7 +84,7 @@ export const MetroInterchangeCard: React.FC<MetroInterchangeCardProps> = ({
         <div className="prismatic-subcard rounded-2xl p-3">
           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
             <Footprints className="h-3.5 w-3.5 text-indigo-500" />
-            Walk Transfer
+            Walk Time
           </span>
           <p className="font-mono-timer mt-1 text-base font-extrabold">
             {interchange.walkMinutes} min

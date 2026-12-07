@@ -74,14 +74,14 @@ export const CommuterRadarTab: React.FC = () => {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-display text-sm font-extrabold">
-                  Cabin Seat Map &amp; Metro Interchange
+                  Bus Seats &amp; Metro Connection
                 </h3>
                 <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-mono-timer text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/70 dark:text-cyan-300">
                   {selectedBus.label} · {selectedBusOccPct}%
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Optional detail view: inspect 2D seat layout, next-3-stops load, and rail transfer.
+                Click to see seats inside the bus and nearby Metro stations.
               </p>
             </div>
           </div>

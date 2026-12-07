@@ -89,7 +89,7 @@ export function computeMcdaScores(
   const options: McdaOptionScore[] = [
     scoreOption(
       'BOARD_LEAD',
-      `Board Lead Bus (${leadEtaMin}m · ${leadOccPct}%)`,
+      `Take First Bus (${leadEtaMin}m · ${leadOccPct}% full)`,
       waitMinutesToScore(leadEtaMin),
       occupancyToComfortScore(leadOccPct),
       leadHeadway,
@@ -97,7 +97,7 @@ export function computeMcdaScores(
     ),
     scoreOption(
       'WAIT_TRAILING',
-      `Wait for Trailing Bus (${trailingEtaMin}m · ${trailingOccPct}%)`,
+      `Wait for Next Bus (${trailingEtaMin}m · ${trailingOccPct}% full)`,
       waitMinutesToScore(trailingEtaMin),
       occupancyToComfortScore(trailingOccPct),
       trailingHeadway,
@@ -105,7 +105,7 @@ export function computeMcdaScores(
     ),
     scoreOption(
       'PRIVATE_VEHICLE',
-      'Switch to Private 2-Wheeler / Cab',
+      'Take a Bike or Cab Instead',
       7.0,
       9.0,
       5.0,

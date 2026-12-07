@@ -25,17 +25,17 @@ const INTERVENTION_ITEMS: Array<{
 }> = [
   {
     key: 'nudgesEnabled',
-    title: 'Occupancy Nudges',
+    title: 'Show Crowd Info',
     icon: <Sparkles className="h-3.5 w-3.5 text-indigo-500" />,
   },
   {
     key: 'antiBunchingEnabled',
-    title: 'Headway Control',
+    title: 'Keep Buses Spaced Out',
     icon: <GitCommitHorizontal className="h-3.5 w-3.5 text-cyan-500" />,
   },
   {
     key: 'skipStopEnabled',
-    title: 'Express Skip-Stop',
+    title: 'Skip Empty Stops',
     icon: <SkipForward className="h-3.5 w-3.5 text-emerald-500" />,
   },
 ];
@@ -80,8 +80,8 @@ export const OpsSimulatorTab: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="font-mono-timer text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-cyan-400">
-              Fleet Control · {comparisonMetrics.active.overcrowdedRatePct}% Overcrowded (vs{' '}
-              {comparisonMetrics.shadow.overcrowdedRatePct}% Baseline)
+              Bus Control · {comparisonMetrics.active.overcrowdedRatePct}% Too Crowded (vs{' '}
+              {comparisonMetrics.shadow.overcrowdedRatePct}% Without Help)
             </p>
             <h2 className="font-display text-base font-extrabold sm:text-lg">
               {SCENARIO_PRESETS[simState.presetId].name}
@@ -161,8 +161,8 @@ export const OpsSimulatorTab: React.FC = () => {
           >
             <Flame className="h-4 w-4 text-amber-600 dark:text-amber-400" />
             {simState.surgeActive
-              ? 'Rush-Hour Surge Active'
-              : 'Trigger Rush-Hour Surge (+45% Demand)'}
+              ? 'Rush-Hour Crowd Added'
+              : 'Add Rush-Hour Crowd (+45%)'}
           </button>
 
           <button
@@ -177,12 +177,12 @@ export const OpsSimulatorTab: React.FC = () => {
             {hasReliefBus ? (
               <>
                 <ZapOff className="h-4 w-4" />
-                Recall Relief Bus (R1)
+                Remove Extra Bus (R1)
               </>
             ) : (
               <>
                 <PlusCircle className="h-4 w-4" />
-                Dispatch Relief Bus (R1)
+                Send Extra Bus (R1)
               </>
             )}
           </button>
@@ -215,14 +215,14 @@ export const OpsSimulatorTab: React.FC = () => {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-display text-sm font-extrabold">
-                  Fleet Telemetry &amp; Trend Sparklines
+                  Bus List &amp; Waiting Charts
                 </h3>
                 <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-mono-timer text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/70 dark:text-cyan-300">
                   {simState.active.buses.length} Buses
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Inspect per-bus headway gaps, load bars, and wait-time trends vs. unregulated twin.
+                Check each bus, how far apart they are, and live wait-time graphs.
               </p>
             </div>
           </div>
@@ -261,7 +261,7 @@ export const OpsSimulatorTab: React.FC = () => {
                     <div className="mt-2 flex items-baseline justify-between">
                       <span className="font-mono-timer text-base font-extrabold">{occPct}%</span>
                       <span className="font-mono-timer text-[10px] font-semibold text-slate-500">
-                        Gap: {gapMin}m
+                        Spacing: {gapMin}m
                       </span>
                     </div>
 

@@ -59,13 +59,13 @@ const SparklineCard: React.FC<{
             </span>
             <span className="font-mono-timer text-xs font-bold text-slate-400">
               vs {shadowLatest}
-              {unit} baseline
+              {unit} without help
             </span>
           </div>
         </div>
         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500">
           <TrendingDown className="h-3 w-3 text-emerald-500" />
-          {activeSeries.length} ticks
+          Last {activeSeries.length} steps
         </span>
       </div>
 
@@ -106,7 +106,7 @@ export const CorridorSparklines: React.FC<CorridorSparklinesProps> = ({
   return (
     <div className="grid gap-3 md:grid-cols-2">
       <SparklineCard
-        title="Avg Passenger Wait Time"
+        title="Average Wait Time"
         unit=" min"
         activeSeries={activeHistory.map((h) => h.avgWaitMinutes)}
         shadowSeries={shadowHistory.map((h) => h.avgWaitMinutes)}
@@ -115,7 +115,7 @@ export const CorridorSparklines: React.FC<CorridorSparklinesProps> = ({
         activeColor="#4F46E5"
       />
       <SparklineCard
-        title="Peak Corridor Occupancy"
+        title="Busiest Bus Fullness"
         unit="%"
         activeSeries={activeHistory.map((h) => h.peakOccupancyPct)}
         shadowSeries={shadowHistory.map((h) => h.peakOccupancyPct)}

@@ -71,8 +71,8 @@ export function evaluateBoardingDecision(
       const comfortGainPct = Math.max(0, primary.occupancyPct - trailing.occupancyPct);
       return {
         action: 'WAIT_FOR_TRAILING',
-        headline: `Skip Crowded ${primary.bus.label} — Wait ${extraWaitMinutes} min for ${trailing.bus.label}`,
-        rationale: `${primary.bus.label} arrives in ${primary.etaMinutes} min at ${primary.occupancyPct}% (${primary.loadBand.toLowerCase()}). Waiting ${extraWaitMinutes} min lets you board ${trailing.bus.label} at ${trailing.occupancyPct}% with ${trailing.seatsRemaining} seats free.`,
+        headline: `Skip crowded ${primary.bus.label} — wait ${extraWaitMinutes} min for ${trailing.bus.label}`,
+        rationale: `${primary.bus.label} arrives in ${primary.etaMinutes} min and is ${primary.occupancyPct}% full. Waiting ${extraWaitMinutes} min gets you on ${trailing.bus.label} (${trailing.occupancyPct}% full, ${trailing.seatsRemaining} seats free).`,
         primaryArrival: primary,
         recommendedArrival: trailing,
         extraWaitMinutes,
@@ -85,14 +85,14 @@ export function evaluateBoardingDecision(
     action: 'BOARD_NOW',
     headline:
       primary.occupancyPct <= 60
-        ? `Board ${primary.bus.label} Now — Comfortable Seating Available`
+        ? `Take ${primary.bus.label} now — seats are free`
         : primary.occupancyPct <= 85
-          ? `Board ${primary.bus.label} Now — Moderate Standing Load`
-          : `Board ${primary.bus.label} — No Quieter Bus Within 6 min`,
+          ? `Take ${primary.bus.label} now — standing room open`
+          : `Take ${primary.bus.label} — next quiet bus is >6 min away`,
     rationale:
       primary.seatsRemaining > 0
-        ? `${primary.bus.label} arrives in ${primary.etaMinutes} min at ${primary.occupancyPct}% load with ${primary.seatsRemaining} seats available.`
-        : `${primary.bus.label} arrives in ${primary.etaMinutes} min at ${primary.occupancyPct}% load; no less-crowded trailing bus is within 6 minutes.`,
+        ? `${primary.bus.label} arrives in ${primary.etaMinutes} min (${primary.occupancyPct}% full) with ${primary.seatsRemaining} seats free.`
+        : `${primary.bus.label} arrives in ${primary.etaMinutes} min (${primary.occupancyPct}% full); no less-crowded bus is nearby.`,
     primaryArrival: primary,
     recommendedArrival: primary,
     extraWaitMinutes: 0,

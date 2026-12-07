@@ -56,9 +56,9 @@ function getOccupancyColor(pct: number): { fill: string; stroke: string; badgeBg
 }
 
 function getShortStatus(status: BusUnit['status'], isRelief: boolean): string {
-  if (status === 'HEADWAY_HOLD') return 'HOLD';
-  if (status === 'EXPRESS_SKIP') return 'EXPRESS';
-  if (isRelief) return 'RELIEF';
+  if (status === 'HEADWAY_HOLD') return 'WAIT';
+  if (status === 'EXPRESS_SKIP') return 'FAST';
+  if (isRelief) return 'EXTRA';
   if (status === 'BOARDING') return 'STOP';
   return 'LIVE';
 }
@@ -161,25 +161,25 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-extrabold text-indigo-700 dark:bg-indigo-950/70 dark:text-cyan-300">
             <Radio className="h-3 w-3 animate-pulse" />
-            LIVE CORRIDOR
+            LIVE ROUTE
           </span>
           <span className="font-mono-timer text-xs font-bold text-slate-500 dark:text-slate-400">
-            {corridor.routeNumber} · {buses.length} active buses
+            {corridor.routeNumber} · {buses.length} buses running
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold">
           <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            ≤60% Seated
+            Seats Free
           </span>
           <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300">
             <span className="h-2 w-2 rounded-full bg-amber-500" />
-            61–85% Standing
+            Getting Full
           </span>
           <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300">
             <span className="h-2 w-2 rounded-full bg-rose-500" />
-            &gt;85% Packed
+            Very Crowded
           </span>
         </div>
       </div>
@@ -411,11 +411,11 @@ export const MultiBusCorridorMap: React.FC<MultiBusCorridorMapProps> = ({
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/60 pt-2 text-[11px] text-slate-500 dark:border-[#2E3646] dark:text-slate-400">
         <span className="inline-flex items-center gap-1.5">
           <Users className="h-3.5 w-3.5 text-indigo-500" />
-          Click any stop to set boarding point
+          Click any stop to choose where you get on
         </span>
         <span className="inline-flex items-center gap-1.5">
           <TrainFront className="h-3.5 w-3.5 text-cyan-500" />
-          Cyan dot marks Metro interchange
+          Blue dot = Metro station nearby
         </span>
       </div>
     </div>

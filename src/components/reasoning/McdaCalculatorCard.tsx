@@ -15,9 +15,9 @@ interface McdaCalculatorCardProps {
 
 const SLIDERS: Array<{ key: keyof McdaWeights; label: string }> = [
   { key: 'wait', label: 'Wait Time' },
-  { key: 'comfort', label: 'Comfort / Crowd' },
-  { key: 'headway', label: 'Headway Balance' },
-  { key: 'sustainability', label: 'Sustainability' },
+  { key: 'comfort', label: 'Less Crowding' },
+  { key: 'headway', label: 'Even Bus Timing' },
+  { key: 'sustainability', label: 'Eco Friendly' },
 ];
 
 export const McdaCalculatorCard: React.FC<McdaCalculatorCardProps> = ({
@@ -41,10 +41,10 @@ export const McdaCalculatorCard: React.FC<McdaCalculatorCardProps> = ({
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 dark:bg-indigo-950/70 dark:text-cyan-300">
             <Sliders className="h-3 w-3" />
-            TRD Topic 10 · Multi-Criteria Decision Analysis (MCDA)
+            TRD Topic 10 · Score &amp; Compare Options (MCDA)
           </span>
           <h3 className="font-display mt-1.5 text-base font-extrabold">
-            Live Weighted Commuter Trade-Off Calculator
+            How Should a Passenger Choose? (Interactive Scorer)
           </h3>
         </div>
         <button
@@ -107,13 +107,13 @@ export const McdaCalculatorCard: React.FC<McdaCalculatorCardProps> = ({
                         : 'bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                     }`}
                   >
-                    {opt.weightedScore} / 10 {isWinner ? '· OPTIMAL' : ''}
+                    {opt.weightedScore} / 10 {isWinner ? '· BEST' : ''}
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-3 font-mono-timer text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                   <span>Wait {opt.waitScore}</span>
-                  <span>Comfort {opt.comfortScore}</span>
-                  <span>Headway {opt.headwayScore}</span>
+                  <span>Space {opt.comfortScore}</span>
+                  <span>Timing {opt.headwayScore}</span>
                   <span>Eco {opt.sustainabilityScore}</span>
                 </div>
               </div>

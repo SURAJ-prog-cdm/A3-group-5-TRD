@@ -132,7 +132,7 @@ export const TransitSimProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const resetScenario = useCallback(() => {
     setSimState((prev) => createSimulationState(prev.corridorId, prev.presetId));
     setSelectedBusId(CORRIDORS[simState.corridorId].initialBuses[0].id);
-    pushToast('Simulation Reset', 'Active fleet and shadow baseline re-warmed for 25 ticks.', 'info');
+    pushToast('Started Over', 'Reset buses and crowds to the beginning.', 'info');
   }, [pushToast, simState.corridorId]);
 
   const applyPreset = useCallback(
@@ -159,8 +159,8 @@ export const TransitSimProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const triggerSurge = useCallback(() => {
     setSimState((prev) => triggerDemandSurge(prev));
     pushToast(
-      'Rush-Hour Surge Active',
-      'Stop inflows spiked across the corridor and shadow twin.',
+      'Rush-Hour Crowd Added',
+      'More people are now waiting at every stop.',
       'warning'
     );
   }, [pushToast]);
@@ -175,13 +175,13 @@ export const TransitSimProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (selectedBusId === 'R1') {
         setSelectedBusId(corridor.initialBuses[0].id);
       }
-      pushToast('Relief Bus Recalled', 'Electric relief unit R1 removed from corridor.', 'info');
+      pushToast('Extra Bus Removed', 'Backup bus R1 left the route.', 'info');
     } else {
       setSimState((prev) => dispatchReliefBus(prev));
       setSelectedBusId('R1');
       pushToast(
-        'Relief Bus R1 Dispatched',
-        'Spawned 2 stops upstream of highest passenger queue at 0% load.',
+        'Extra Bus R1 Sent',
+        'Empty backup bus started 2 stops before the biggest crowd.',
         'success'
       );
     }
@@ -194,14 +194,14 @@ export const TransitSimProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       setSelectedBusId(toBusId);
       if (result.shiftedCount > 0) {
         pushToast(
-          `Shifted ${result.shiftedCount} Waiting Riders → ${toBusId}`,
-          'Voluntary boarding deferral flattened peak load on the lead bus.',
+          `Moved ${result.shiftedCount} Riders → ${toBusId}`,
+          'Riders chose to wait for the less crowded bus.',
           'success'
         );
       } else {
         pushToast(
-          'Stop Queue Already Clear',
-          'No waiting riders left at this stop to defer right now.',
+          'Stop Is Clear',
+          'Nobody is waiting in line here right now.',
           'info'
         );
       }
@@ -230,8 +230,8 @@ export const TransitSimProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
       setActiveTab('OPS');
       pushToast(
-        'Decision Rule Loaded in Simulator',
-        'Watch live fleet spacing, queues, and shadow twin deltas respond.',
+        'Rule Loaded in Bus Control',
+        'Watch how bus spacing and crowding react live.',
         'success'
       );
     },

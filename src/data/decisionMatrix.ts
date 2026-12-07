@@ -14,15 +14,15 @@ export interface DecisionRuleItem {
 export const DECISION_RULES: DecisionRuleItem[] = [
   {
     id: 'BUS_BUNCHING',
-    title: 'Anti-Bunching Headway Control',
-    category: 'Fleet Spacing Logic',
+    title: 'Keep Buses Evenly Spaced',
+    category: 'Spacing Rule',
     problem:
-      'Crowded lead buses dwell longer at every stop while empty trailing buses catch up, creating pairs of buses followed by long 15-minute gaps.',
-    signal: 'Gap behind preceding bus drops below 55% of target corridor headway.',
+      'A crowded front bus slows down at stops while an empty bus behind catches up—so two buses arrive together after a long 15-minute gap.',
+    signal: 'Gap behind the bus ahead becomes less than half of the normal spacing.',
     ifThenRule:
-      'IF trailing bus gap < 0.55 × target headway THEN hold trailing bus 1–2 ticks at stop and grant green-wave pacing to lead bus.',
+      'IF two buses get too close THEN pause the back bus briefly (1–2 steps) and let the front bus keep moving.',
     tradeOff:
-      '+30–60 sec localized hold for riders onboard the trailing bus vs. cutting corridor-wide waiting variance by up to 40%.',
+      'People on the back bus wait 30–60 seconds extra, but everyone along the route gets regular bus arrivals.',
     testConfig: {
       presetId: 'BALANCED_SMART',
       interventions: {
@@ -35,15 +35,15 @@ export const DECISION_RULES: DecisionRuleItem[] = [
   },
   {
     id: 'CROWD_REDISTRIBUTION',
-    title: 'Commuter Occupancy Visibility & Nudges',
-    category: 'Behavioral Decision Support',
+    title: 'Show Crowd Info & Nudge Riders',
+    category: 'Passenger Choice',
     problem:
-      'Waiting commuters blindly squeeze into the first arriving bus because they cannot tell how crowded it is or how soon a quieter bus arrives.',
-    signal: 'Lead bus load > 72% AND trailing bus (< 68% load) arrives within 7.5 minutes.',
+      'People at a stop squeeze onto the first bus because they cannot see how packed it is or that a quiet bus is just behind.',
+    signal: 'Front bus is > 75% full AND a quieter bus (< 78% full) is arriving within 9 minutes.',
     ifThenRule:
-      'IF lead bus > 72% AND quieter trailing bus ≤ 7.5 min behind THEN show "Skip & Wait" prompt so ~50% of flexible riders defer.',
+      'IF front bus is crowded AND a quieter bus is right behind THEN suggest waiting so ~50% of flexible riders take the next bus.',
     tradeOff:
-      '+2–4 min intentional wait for flexible commuters vs. guaranteed seating and elimination of crush-load dwell slowdowns.',
+      'Wait 2–4 minutes longer at the stop in exchange for a seat and a much more comfortable ride.',
     testConfig: {
       presetId: 'BALANCED_SMART',
       interventions: {
@@ -55,15 +55,15 @@ export const DECISION_RULES: DecisionRuleItem[] = [
   },
   {
     id: 'RELIEF_DISPATCH',
-    title: 'Dynamic Upstream Relief Dispatch',
-    category: 'Targeted Capacity Injection',
+    title: 'Send an Extra Backup Bus',
+    category: 'Extra Capacity',
     problem:
-      'Sudden demand surges (metro feeder spikes or office dismissal waves) overwhelm scheduled buses before an extra fleet cycle can start at terminals.',
-    signal: 'Peak stop waiting queue spikes above 15+ riders with lead buses near saturation.',
+      'Sudden crowds (like Metro trains emptying or office closing times) fill stops faster than regular buses can clear them.',
+    signal: 'A busy stop builds a huge waiting line while regular buses are full.',
     ifThenRule:
-      'IF bottleneck queue spikes AND relief slot open THEN inject 0%-load electric relief bus R1 two stops upstream of the worst bottleneck.',
+      'IF a stop gets jammed AND backup bus R1 is free THEN start empty bus R1 two stops before the biggest crowd.',
     tradeOff:
-      'Requires 1 standby shuttle allocation vs. immediately draining severe stop queues without adding full-corridor deadhead runs.',
+      'Uses 1 standby bus to clear crowded stops fast without running an empty bus across the whole city.',
     testConfig: {
       presetId: 'METRO_FEEDER_SURGE',
       interventions: {
@@ -77,16 +77,16 @@ export const DECISION_RULES: DecisionRuleItem[] = [
   },
   {
     id: 'EXPRESS_LEAPFROG',
-    title: 'Express Skip-Stop (Leapfrog) Routing',
-    category: 'Dynamic Stop Prioritization',
+    title: 'Skip Nearly Empty Stops',
+    category: 'Fast Rescue',
     problem:
-      'Lightly loaded trailing buses waste time stopping at near-empty stops while major downstream transfer hubs overflow.',
+      'A mostly empty back bus wastes time stopping for 1–2 people while a major stop ahead is overflowing.',
     signal:
-      'Trailing bus < 45% full AND downstream bottleneck ≥ 12 waiting AND intermediate stop < 4 waiting with 0 alighting.',
+      'Back bus is < 45% full AND a stop ahead has 12+ waiting AND the current stop has < 4 waiting with nobody getting off.',
     ifThenRule:
-      'IF no onboard rider alights at intermediate low-demand stop AND wait ceiling < 10 ticks THEN leapfrog straight to the bottleneck hub.',
+      'IF nobody needs to get off here AND the stop has not waited 10 steps THEN drive straight past to help the crowded stop.',
     tradeOff:
-      'Minor extra wait at very low-demand stops (capped strictly at 10 ticks) vs. rapid queue relief at major hubs.',
+      'Low-crowd stops wait slightly longer (strictly capped at 10 steps so nobody is left behind) while busy hubs clear fast.',
     testConfig: {
       presetId: 'METRO_FEEDER_SURGE',
       interventions: {

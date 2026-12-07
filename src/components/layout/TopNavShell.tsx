@@ -21,9 +21,9 @@ const INTERFACE_TABS: Array<{
   label: string;
   icon: React.ReactNode;
 }> = [
-  { id: 'COMMUTER', label: 'Commuter', icon: <Radar className="h-3.5 w-3.5" /> },
-  { id: 'OPS', label: 'Fleet Ops', icon: <SlidersHorizontal className="h-3.5 w-3.5" /> },
-  { id: 'REASONING', label: 'TRD Logic', icon: <BrainCircuit className="h-3.5 w-3.5" /> },
+  { id: 'COMMUTER', label: 'Passengers', icon: <Radar className="h-3.5 w-3.5" /> },
+  { id: 'OPS', label: 'Bus Control', icon: <SlidersHorizontal className="h-3.5 w-3.5" /> },
+  { id: 'REASONING', label: 'Why It Works', icon: <BrainCircuit className="h-3.5 w-3.5" /> },
 ];
 
 const SPEEDS: Array<{ value: SimulationSpeed; label: string }> = [
@@ -75,7 +75,7 @@ export const TopNavShell: React.FC<{ children: React.ReactNode }> = ({ children 
                   MetroPulse
                 </h1>
                 <p className="font-mono-timer text-[10px] font-bold text-slate-500 dark:text-slate-400">
-                  SDG 11 · TICK {simState.active.tick}
+                  SDG 11 · STEP {simState.active.tick}
                 </p>
               </div>
             </button>
@@ -161,8 +161,8 @@ export const TopNavShell: React.FC<{ children: React.ReactNode }> = ({ children 
             <button
               type="button"
               onClick={resetScenario}
-              title="Reset Scenario"
-              aria-label="Reset Scenario"
+              title="Start Over"
+              aria-label="Start Over"
               className="tactile-btn inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2E3646] dark:bg-[#1E2430] dark:text-slate-200"
             >
               <RotateCcw className="h-3.5 w-3.5" />

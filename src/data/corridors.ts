@@ -10,7 +10,7 @@ export const CORRIDORS: Record<CorridorId, CorridorDefinition> = {
     id: '101',
     routeNumber: 'Corridor 101',
     name: 'Miyapur — Ameerpet — Secunderabad — Uppal',
-    summary: 'East–West Metro Parallel Trunk Corridor · 10 Major Hubs',
+    summary: 'East–West Main Bus Route · 10 Major Stops',
     targetHeadwayMinutes: 6,
     segmentMinutes: 2.5,
     stops: [
@@ -158,7 +158,7 @@ export const CORRIDORS: Record<CorridorId, CorridorDefinition> = {
     id: '204',
     routeNumber: 'Corridor 204',
     name: 'Gachibowli — HITEC — Jubilee Hills — Secunderabad',
-    summary: 'IT Tech Corridor Express · High Peak Commuter Density',
+    summary: 'IT Tech Park Bus Route · Busy Office Hours',
     targetHeadwayMinutes: 6,
     segmentMinutes: 2.5,
     stops: [
@@ -300,7 +300,7 @@ export const CORRIDORS: Record<CorridorId, CorridorDefinition> = {
     id: '308',
     routeNumber: 'Corridor 308',
     name: 'LB Nagar — Dilsukhnagar — Koti — Nampally',
-    summary: 'South–Central Heritage Spine · Mixed Market & Student Transit',
+    summary: 'South–Central City Route · Markets & Colleges',
     targetHeadwayMinutes: 6.5,
     segmentMinutes: 2.5,
     stops: [
@@ -440,10 +440,10 @@ export const CORRIDOR_LIST: CorridorDefinition[] = [
 export const SCENARIO_PRESETS: Record<ScenarioPresetId, ScenarioPreset> = {
   BALANCED_SMART: {
     id: 'BALANCED_SMART',
-    name: 'Morning Rush · Smart Fleet Active',
-    badge: 'Recommended Demo',
+    name: 'Normal Morning Rush (Smart Mode ON)',
+    badge: 'Recommended',
     description:
-      'Morning commuter load with live occupancy nudges, anti-bunching headway pacing, and express leapfrog enabled.',
+      'Busy morning traffic with crowd alerts, even bus spacing, and fast skip-stop turned ON.',
     demandMultiplier: 1.3,
     interchangeBoost: 1.1,
     interventions: {
@@ -454,10 +454,10 @@ export const SCENARIO_PRESETS: Record<ScenarioPresetId, ScenarioPreset> = {
   },
   UNREGULATED_RUSH: {
     id: 'UNREGULATED_RUSH',
-    name: 'Unregulated Rush Hour (Problem State)',
-    badge: 'Baseline Failure',
+    name: 'Busy Rush Hour (No Smart Help)',
+    badge: 'Problem View',
     description:
-      'Heavy peak demand with zero occupancy guidance and no headway control—demonstrates rapid bus bunching and crush loads.',
+      'Heavy crowd with no crowd info and no spacing help—shows buses bunching up and getting packed.',
     demandMultiplier: 1.65,
     interchangeBoost: 1.25,
     interventions: {
@@ -468,10 +468,10 @@ export const SCENARIO_PRESETS: Record<ScenarioPresetId, ScenarioPreset> = {
   },
   METRO_FEEDER_SURGE: {
     id: 'METRO_FEEDER_SURGE',
-    name: 'Metro Interchange Feeder Surge',
-    badge: 'High Transfer Spike',
+    name: 'Heavy Crowd at Metro Stops',
+    badge: 'Metro Rush',
     description:
-      'Heavy arrival waves at rail interchange stops while smart interventions rebalance queues across trailing buses.',
+      'Large crowds coming out of Metro stations while smart rules balance riders across buses.',
     demandMultiplier: 1.25,
     interchangeBoost: 1.85,
     interventions: {
